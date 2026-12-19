@@ -1,37 +1,708 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Meridian | Software & Development</title>
-    <style>
-        body {
-            background-color: #0d1117;
-            color: #c9d1d9;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            margin: 0;
-            text-align: center;
-        }
-        h1 { color: #ffffff; font-size: 2.5rem; margin-bottom: 0.5rem; letter-spacing: 2px; }
-        p { color: #8b949e; font-size: 1.1rem; max-width: 500px; line-height: 1.6; }
-        .badge {
-            margin-top: 20px;
-            padding: 6px 14px;
-            border: 1px solid #30363d;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            color: #58a6ff;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MERIDIAN — Raw Code &amp; Snippet Infrastructure</title>
+<meta name="color-scheme" content="dark">
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2128;
+    --border: #30363d;
+    --border-strong: #484f58;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --accent: #e6edf3;
+    --accent-ink: #0d1117;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --err: #f85149;
+    --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .bar {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.32em;
+  }
+  .brand span { color: var(--muted); font-size: 12px; }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.online { background: var(--ok); box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.15); }
+  .dot.checking { background: var(--warn); }
+  .dot.offline { background: var(--err); }
+  .dot.unconfigured { background: var(--border-strong); }
+
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 48px; }
+
+  .toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .field.grow { flex: 1 1 260px; }
+  input[type="text"], select {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font: inherit;
+    height: 36px;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus, button:focus-visible {
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 2px rgba(230, 237, 243, 0.14);
+  }
+  input::placeholder { color: #565e67; }
+  select { min-width: 150px; cursor: pointer; }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 0 14px;
+    height: 36px;
+    outline: none;
+  }
+  button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--panel-2); }
+  button:disabled { cursor: not-allowed; opacity: 0.6; }
+  button.primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    font-weight: 700;
+    min-width: 140px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  button.primary:hover:not(:disabled) { background: #ffffff; border-color: #ffffff; }
+  button.ghost { height: 28px; padding: 0 10px; font-size: 12px; color: var(--muted); background: transparent; }
+  .spinner {
+    width: 12px; height: 12px;
+    border: 2px solid rgba(13, 17, 23, 0.25);
+    border-top-color: var(--accent-ink);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  button.loading .spinner { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .editor {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    height: 55vh;
+    min-height: 320px;
+    border: 1px solid var(--border);
+    border-radius: 6px 6px 0 0;
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .editor:focus-within { border-color: var(--border-strong); }
+  .gutter {
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    user-select: none;
+    -webkit-user-select: none;
+    text-align: right;
+    width: calc(2ch + 24px);
+  }
+  .gutter pre {
+    margin: 0;
+    padding: 12px 10px 64px;
+    font: 13px/20px var(--mono);
+    will-change: transform;
+  }
+  textarea#code {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 12px 14px;
+    border: 0;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--text);
+    caret-color: var(--text);
+    font: 13px/20px var(--mono);
+    white-space: pre;
+    overflow: auto;
+    tab-size: 4;
+    -moz-tab-size: 4;
+  }
+  textarea#code::selection { background: rgba(88, 166, 255, 0.35); }
+
+  .editor-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 8px 4px 12px;
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .editor-foot .over { color: var(--err); }
+  .hint { color: #565e67; margin-top: 10px; font-size: 12px; }
+
+  .error {
+    display: none;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid rgba(248, 81, 73, 0.5);
+    background: rgba(248, 81, 73, 0.08);
+    color: #ffa198;
+    border-radius: 6px;
+  }
+  .error.show { display: block; }
+
+  .result {
+    display: none;
+    margin-top: 20px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  .result.show { display: block; }
+  .result-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+  }
+  .result-head .dot { background: var(--ok); }
+  .row { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .row:last-of-type { border-bottom: 0; }
+  .row .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .copyline { display: flex; gap: 8px; align-items: stretch; }
+  .value {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    overflow-x: auto;
+    white-space: pre;
+    user-select: all;
+  }
+  .value a { color: inherit; text-decoration: none; }
+  .value a:hover { text-decoration: underline; }
+  .copyline button { min-width: 76px; }
+  button.copied { border-color: var(--ok); color: var(--ok); }
+  .note { padding: 10px 14px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+
+  footer { max-width: 980px; margin: 0 auto; padding: 0 20px 32px; color: #565e67; font-size: 12px; }
+
+  @media (max-width: 640px) {
+    .brand span { display: none; }
+    button.primary { width: 100%; }
+    .field.grow { flex-basis: 100%; }
+    select { width: 100%; }
+    .field { flex: 1 1 100%; }
+  }
+</style>
 </head>
 <body>
-    <h1>MERIDIAN</h1>
-    <p>Independent software development, automation tools, and open-source utilities.</p>
-    <div class="badge">meridian.is-a.dev</div>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <h1>MERIDIAN</h1>
+      <span>raw code &amp; snippet infrastructure</span>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite">
+      <span class="dot checking" id="statusDot"></span>
+      <span id="statusText">Checking</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <div class="field grow">
+      <label for="filename">Filename / slug</label>
+      <input type="text" id="filename" placeholder="module.lua (blank = auto ID)" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="lang">Language</label>
+      <select id="lang">
+        <option value="lua">Lua</option>
+        <option value="python">Python</option>
+        <option value="cpp">C++</option>
+        <option value="text">Plain Text</option>
+      </select>
+    </div>
+    <div class="field" style="justify-content:flex-end;">
+      <button type="button" class="primary" id="publish">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="publishLabel">Publish Raw</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="editor">
+    <div class="gutter" id="gutter" aria-hidden="true"><pre id="gutterInner">1</pre></div>
+    <textarea id="code" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Code editor" placeholder="Paste or write your code here"></textarea>
+  </div>
+  <div class="editor-foot">
+    <span id="stats">Ln 1, Col 1</span>
+    <button type="button" class="ghost" id="clear">Clear</button>
+  </div>
+  <div class="hint">Tab indents, Shift+Tab outdents, Ctrl/Cmd+Enter publishes. Allowed extensions: .lua .py .cpp .txt. Maximum size 8 MB. Existing names are never overwritten.</div>
+
+  <div class="error" id="error" role="alert"></div>
+
+  <section class="result" id="result" aria-live="polite">
+    <div class="result-head"><span class="dot"></span><span>Published</span></div>
+    <div class="row">
+      <div class="label">Direct Raw URL</div>
+      <div class="copyline">
+        <div class="value"><a id="rawUrl" href="#" target="_blank" rel="noopener noreferrer"></a></div>
+        <button type="button" class="copy" data-target="rawUrlText" data-label="Copy">Copy</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="label">Remote execution snippet</div>
+      <div class="copyline">
+        <div class="value" id="snippet"></div>
+        <button type="button" class="copy" data-target="snippet" data-label="Copy">Copy</button>
+      </div>
+    </div>
+    <div class="note">GitHub Pages serves the file after its next rebuild, usually under a minute. A 404 right after publishing is normal.</div>
+  </section>
+</main>
+
+<footer>MERIDIAN · raw code &amp; snippet infrastructure</footer>
+
+<script>
+  const WORKER_URL = 'https://meridian-raw.clzandyy.workers.dev';
+
+  const MAX_BYTES = 8 * 1024 * 1024;
+  const REQUEST_TIMEOUT_MS = 90000;
+  const BIG_TEXT_CHARS = 200000;
+  const NAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?=[A-Za-z0-9_-])){0,63}$/;
+  const ID_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+  const ALLOWED_EXT = ['lua', 'py', 'cpp', 'txt'];
+  const LANGS = {
+    lua:    { label: 'Lua',        ext: 'lua' },
+    python: { label: 'Python',     ext: 'py'  },
+    cpp:    { label: 'C++',        ext: 'cpp' },
+    text:   { label: 'Plain Text', ext: 'txt' }
+  };
+  const EXT_TO_LANG = { lua: 'lua', py: 'python', cpp: 'cpp', txt: 'text' };
+
+  const $ = (id) => document.getElementById(id);
+  const editor = $('code');
+  const gutter = $('gutter');
+  const gutterInner = $('gutterInner');
+  const statsEl = $('stats');
+  const nameInput = $('filename');
+  const langSel = $('lang');
+  const publishBtn = $('publish');
+  const publishLabel = $('publishLabel');
+  const errorEl = $('error');
+  const resultEl = $('result');
+  const rawUrlEl = $('rawUrl');
+  const snippetEl = $('snippet');
+  const statusDot = $('statusDot');
+  const statusText = $('statusText');
+
+  let busy = false;
+  let lineCount = 0;
+  let refreshTimer = null;
+  const encoder = new TextEncoder();
+
+  function isConfigured() {
+    return !WORKER_URL.includes('YOUR-SUBDOMAIN');
+  }
+
+  function setStatus(kind, text) {
+    statusDot.className = 'dot ' + kind;
+    statusText.textContent = text;
+  }
+
+  async function checkHealth() {
+    if (!isConfigured()) {
+      setStatus('unconfigured', 'Worker not configured');
+      return;
+    }
+    setStatus('checking', 'Checking');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch(WORKER_URL, { method: 'GET', signal: ctrl.signal });
+      if (res.ok) setStatus('online', 'Operational');
+      else setStatus('offline', 'Degraded (' + res.status + ')');
+    } catch (err) {
+      setStatus('offline', 'Unreachable');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function byteLength(str) {
+    return encoder.encode(str).length;
+  }
+
+  function formatBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function updateGutter() {
+    const n = editor.value.split('\n').length;
+    if (n === lineCount) return;
+    lineCount = n;
+    let out = '';
+    for (let i = 1; i <= n; i++) out += i + (i < n ? '\n' : '');
+    gutterInner.textContent = out;
+    gutter.style.width = 'calc(' + Math.max(String(n).length, 2) + 'ch + 24px)';
+  }
+
+  function updateStats() {
+    const value = editor.value;
+    const pos = editor.selectionStart;
+    const before = value.slice(0, pos);
+    const line = before.split('\n').length;
+    const col = pos - (before.lastIndexOf('\n') + 1) + 1;
+    const bytes = byteLength(value);
+    const over = bytes > MAX_BYTES;
+    statsEl.textContent = '';
+    statsEl.append('Ln ' + line + ', Col ' + col + ' · ' + lineCount + ' lines · ' + LANGS[langSel.value].label + ' · ');
+    const size = document.createElement('span');
+    size.textContent = formatBytes(bytes) + ' / ' + formatBytes(MAX_BYTES);
+    if (over) size.className = 'over';
+    statsEl.append(size);
+  }
+
+  function refreshEditor() {
+    updateGutter();
+    updateStats();
+  }
+
+  // Large pastes make a full recount per keystroke expensive, so big buffers refresh on a short debounce.
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer);
+    if (editor.value.length > BIG_TEXT_CHARS) {
+      refreshTimer = setTimeout(refreshEditor, 150);
+    } else {
+      refreshEditor();
+    }
+  }
+
+  editor.addEventListener('scroll', () => {
+    gutterInner.style.transform = 'translateY(' + (-editor.scrollTop) + 'px)';
+  });
+  editor.addEventListener('input', scheduleRefresh);
+  editor.addEventListener('keyup', scheduleRefresh);
+  editor.addEventListener('click', scheduleRefresh);
+  editor.addEventListener('focus', scheduleRefresh);
+
+  function insertTabAtCaret() {
+    let ok = false;
+    try {
+      ok = document.execCommand('insertText', false, '\t');
+    } catch (err) {
+      ok = false;
+    }
+    if (!ok) {
+      editor.setRangeText('\t', editor.selectionStart, editor.selectionEnd, 'end');
+      scheduleRefresh();
+    }
+  }
+
+  function shiftSelectionLines(outdent) {
+    const v = editor.value;
+    const s = editor.selectionStart;
+    const e = editor.selectionEnd;
+    const start = v.lastIndexOf('\n', s - 1) + 1;
+    let probe = e;
+    if (e > s && v[e - 1] === '\n') probe = e - 1;
+    let endLine = v.indexOf('\n', probe);
+    if (endLine === -1) endLine = v.length;
+
+    const lines = v.slice(start, endLine).split('\n');
+    let firstDelta = 0;
+    let total = 0;
+    const out = lines.map((line, i) => {
+      if (!outdent) {
+        total += 1;
+        if (i === 0) firstDelta = 1;
+        return '\t' + line;
+      }
+      let removed = 0;
+      if (line.startsWith('\t')) {
+        removed = 1;
+      } else {
+        const m = line.match(/^ {1,4}/);
+        removed = m ? m[0].length : 0;
+      }
+      total -= removed;
+      if (i === 0) firstDelta = -removed;
+      return line.slice(removed);
+    });
+
+    editor.setRangeText(out.join('\n'), start, endLine, 'preserve');
+    const newStart = Math.max(start, s + firstDelta);
+    const newEnd = Math.max(newStart, e + total);
+    editor.setSelectionRange(newStart, newEnd);
+    scheduleRefresh();
+  }
+
+  editor.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Tab' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      ev.preventDefault();
+      if (!ev.shiftKey && editor.selectionStart === editor.selectionEnd) {
+        insertTabAtCaret();
+      } else {
+        shiftSelectionLines(ev.shiftKey);
+      }
+      return;
+    }
+    if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
+      ev.preventDefault();
+      publish();
+    }
+  });
+
+  nameInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      publish();
+    }
+  });
+
+  nameInput.addEventListener('input', () => {
+    const v = nameInput.value.trim();
+    const dot = v.lastIndexOf('.');
+    if (dot > 0 && dot < v.length - 1) {
+      const lang = EXT_TO_LANG[v.slice(dot + 1).toLowerCase()];
+      if (lang && langSel.value !== lang) {
+        langSel.value = lang;
+        updateStats();
+      }
+    }
+  });
+
+  langSel.addEventListener('change', () => {
+    nameInput.placeholder = 'module.' + LANGS[langSel.value].ext + ' (blank = auto ID)';
+    updateStats();
+  });
+
+  $('clear').addEventListener('click', () => {
+    editor.value = '';
+    editor.scrollTop = 0;
+    editor.scrollLeft = 0;
+    gutterInner.style.transform = 'translateY(0px)';
+    clearTimeout(refreshTimer);
+    refreshEditor();
+    editor.focus();
+  });
+
+  function showError(message) {
+    errorEl.textContent = message;
+    errorEl.classList.add('show');
+  }
+
+  function hideError() {
+    errorEl.textContent = '';
+    errorEl.classList.remove('show');
+  }
+
+  function generateId() {
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    let id = '';
+    for (let i = 0; i < bytes.length; i++) id += ID_ALPHABET[bytes[i] % 32];
+    return id;
+  }
+
+  function resolveFilename() {
+    let raw = nameInput.value.trim();
+    const ext = LANGS[langSel.value].ext;
+    if (raw === '') return generateId() + '.' + ext;
+    if (!raw.includes('.')) raw += '.' + ext;
+    if (!NAME_RE.test(raw)) {
+      showError('Invalid filename. Use letters, digits, "_", "-" and single dots, up to 64 characters, no slashes or spaces.');
+      nameInput.focus();
+      return null;
+    }
+    const finalExt = raw.slice(raw.lastIndexOf('.') + 1).toLowerCase();
+    if (!ALLOWED_EXT.includes(finalExt)) {
+      showError('Extension ".' + finalExt + '" is not allowed. Use one of: ' + ALLOWED_EXT.map((e) => '.' + e).join(' ') + '.');
+      nameInput.focus();
+      return null;
+    }
+    return raw;
+  }
+
+  function setBusy(state) {
+    busy = state;
+    publishBtn.disabled = state;
+    publishBtn.classList.toggle('loading', state);
+    publishLabel.textContent = state ? 'Publishing' : 'Publish Raw';
+  }
+
+  function showResult(url) {
+    rawUrlEl.textContent = url;
+    rawUrlEl.href = url;
+    snippetEl.textContent = 'loadstring(game:HttpGet("' + url + '"))()';
+    resultEl.classList.add('show');
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function publish() {
+    if (busy) return;
+    hideError();
+    resultEl.classList.remove('show');
+
+    if (!isConfigured()) {
+      showError('WORKER_URL is not configured. Set the constant at the top of the script to your Cloudflare Worker URL.');
+      return;
+    }
+
+    const content = editor.value;
+    if (content.trim() === '') {
+      showError('The editor is empty.');
+      editor.focus();
+      return;
+    }
+    const bytes = byteLength(content);
+    if (bytes > MAX_BYTES) {
+      showError('Content is ' + formatBytes(bytes) + '; the limit is ' + formatBytes(MAX_BYTES) + '.');
+      return;
+    }
+
+    const filename = resolveFilename();
+    if (filename === null) return;
+
+    setBusy(true);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: filename, content: content }),
+        signal: ctrl.signal
+      });
+
+      let data = null;
+      try {
+        data = await res.json();
+      } catch (err) {
+        data = null;
+      }
+
+      if (!res.ok || !data || data.success !== true || typeof data.url !== 'string') {
+        const msg = data && typeof data.error === 'string' ? data.error : 'Request failed with HTTP ' + res.status + '.';
+        showError(msg);
+        return;
+      }
+
+      showResult(data.url);
+      setStatus('online', 'Operational');
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        showError('Request timed out after ' + (REQUEST_TIMEOUT_MS / 1000) + ' seconds.');
+      } else {
+        showError('Could not reach the worker. Check WORKER_URL and your connection.');
+        setStatus('offline', 'Unreachable');
+      }
+    } finally {
+      clearTimeout(timer);
+      setBusy(false);
+    }
+  }
+
+  publishBtn.addEventListener('click', publish);
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (err) {
+        // fall through to the legacy path
+      }
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (err) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  document.querySelectorAll('button.copy').forEach((btn) => {
+    let timer = null;
+    btn.addEventListener('click', async () => {
+      const targetId = btn.dataset.target;
+      const text = targetId === 'rawUrlText' ? rawUrlEl.textContent : $(targetId).textContent;
+      const ok = await copyText(text);
+      btn.textContent = ok ? 'Copied' : 'Failed';
+      btn.classList.toggle('copied', ok);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        btn.textContent = btn.dataset.label;
+        btn.classList.remove('copied');
+      }, 1600);
+    });
+  });
+
+  nameInput.placeholder = 'module.' + LANGS[langSel.value].ext + ' (blank = auto ID)';
+  refreshEditor();
+  checkHealth();
+</script>
 </body>
 </html>

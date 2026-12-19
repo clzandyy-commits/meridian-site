@@ -14,6 +14,7 @@
     --border-strong: #484f58;
     --text: #e6edf3;
     --muted: #7d8590;
+    --faint: #565e67;
     --accent: #e6edf3;
     --accent-ink: #0d1117;
     --ok: #3fb950;
@@ -22,6 +23,7 @@
     --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; padding: 0; }
   body {
     background: var(--bg);
@@ -31,10 +33,7 @@
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  header {
-    border-bottom: 1px solid var(--border);
-    background: var(--bg);
-  }
+  header { border-bottom: 1px solid var(--border); background: var(--bg); }
   .bar {
     max-width: 980px;
     margin: 0 auto;
@@ -45,21 +44,16 @@
     gap: 16px;
   }
   .brand { display: flex; align-items: baseline; gap: 12px; }
-  .brand h1 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 0.32em;
-  }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.32em; }
   .brand span { color: var(--muted); font-size: 12px; }
   .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
   .dot.online { background: var(--ok); box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.15); }
   .dot.checking { background: var(--warn); }
   .dot.offline { background: var(--err); }
-  .dot.unconfigured { background: var(--border-strong); }
+  .dot.ok { background: var(--ok); }
 
-  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 48px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 24px; }
 
   .toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
   .field { display: flex; flex-direction: column; gap: 4px; }
@@ -75,11 +69,11 @@
     height: 36px;
     outline: none;
   }
-  input[type="text"]:focus, select:focus, button:focus-visible {
+  input[type="text"]:focus, select:focus, button:focus-visible, a.act:focus-visible {
     border-color: var(--border-strong);
     box-shadow: 0 0 0 2px rgba(230, 237, 243, 0.14);
   }
-  input::placeholder { color: #565e67; }
+  input::placeholder { color: var(--faint); }
   select { min-width: 150px; cursor: pointer; }
 
   button {
@@ -119,7 +113,26 @@
   button.loading .spinner { display: inline-block; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  .dropzone {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 6px;
+    background: var(--panel);
+    cursor: pointer;
+  }
+  .dropzone:hover, .dropzone.drag, .editor.drag { border-color: var(--text); background: var(--panel-2); }
+  .dz-text { color: var(--muted); }
+  .dz-text strong { color: var(--text); font-weight: 700; }
+  .dz-sub { display: block; color: var(--faint); font-size: 12px; }
+
   .editor {
+    position: relative;
     display: grid;
     grid-template-columns: auto 1fr;
     height: 55vh;
@@ -140,12 +153,7 @@
     text-align: right;
     width: calc(2ch + 24px);
   }
-  .gutter pre {
-    margin: 0;
-    padding: 12px 10px 64px;
-    font: 13px/20px var(--mono);
-    will-change: transform;
-  }
+  .gutter pre { margin: 0; padding: 12px 10px 64px; font: 13px/20px var(--mono); will-change: transform; }
   textarea#code {
     display: block;
     width: 100%;
@@ -166,6 +174,24 @@
   }
   textarea#code::selection { background: rgba(88, 166, 255, 0.35); }
 
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 20px;
+    text-align: center;
+    background: var(--panel);
+  }
+  .ov-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .ov-name { font-size: 16px; font-weight: 700; word-break: break-all; }
+  .ov-meta { color: var(--ok); }
+  .ov-note { color: var(--faint); font-size: 12px; max-width: 420px; margin-bottom: 10px; }
+
   .editor-foot {
     display: flex;
     align-items: center;
@@ -180,10 +206,9 @@
     font-size: 12px;
   }
   .editor-foot .over { color: var(--err); }
-  .hint { color: #565e67; margin-top: 10px; font-size: 12px; }
+  .hint { color: var(--faint); margin-top: 10px; font-size: 12px; }
 
   .error {
-    display: none;
     margin-top: 14px;
     padding: 10px 12px;
     border: 1px solid rgba(248, 81, 73, 0.5);
@@ -191,47 +216,65 @@
     color: #ffa198;
     border-radius: 6px;
   }
-  .error.show { display: block; }
 
   .result {
-    display: none;
     margin-top: 20px;
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--panel);
+    overflow: hidden;
   }
-  .result.show { display: block; }
-  .result-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--border);
-    font-weight: 700;
-  }
-  .result-head .dot { background: var(--ok); }
-  .row { padding: 12px 14px; border-bottom: 1px solid var(--border); }
-  .row:last-of-type { border-bottom: 0; }
-  .row .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
-  .copyline { display: flex; gap: 8px; align-items: stretch; }
-  .value {
-    flex: 1;
-    min-width: 0;
+  .result-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 700; }
+  .result-name { margin-left: auto; color: var(--muted); font-weight: 400; word-break: break-all; text-align: right; }
+  .result-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .snippet {
     background: var(--bg);
     border: 1px solid var(--border);
+    border-left: 3px solid var(--ok);
     border-radius: 6px;
-    padding: 8px 10px;
+    padding: 14px;
+    font-size: 14px;
     overflow-x: auto;
     white-space: pre;
     user-select: all;
   }
-  .value a { color: inherit; text-decoration: none; }
-  .value a:hover { text-decoration: underline; }
-  .copyline button { min-width: 76px; }
-  button.copied { border-color: var(--ok); color: var(--ok); }
   .note { padding: 10px 14px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
 
-  footer { max-width: 980px; margin: 0 auto; padding: 0 20px 32px; color: #565e67; font-size: 12px; }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    outline: none;
+  }
+  .result .act { background: var(--panel-2); }
+  .act:hover:not(:disabled) { border-color: var(--border-strong); background: var(--panel-2); }
+  .act.copied { border-color: var(--ok); color: var(--ok); }
+  .act.failed { border-color: var(--err); color: var(--err); }
+
+  .feed { margin-top: 36px; }
+  .feed-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .feed-head h2 { margin: 0; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .feed-tools { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+  .feed-msg { padding: 18px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--muted); }
+  .feed-msg.bad { color: #ffa198; border-color: rgba(248, 81, 73, 0.5); }
+  .feed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+  .card { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); min-width: 0; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .card-name { font-weight: 700; word-break: break-all; }
+  .card-size { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .card-code { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 12px; color: var(--muted); overflow-x: auto; white-space: pre; }
+
+  footer { max-width: 980px; margin: 0 auto; padding: 0 20px 32px; color: var(--faint); font-size: 12px; }
 
   @media (max-width: 640px) {
     .brand span { display: none; }
@@ -239,6 +282,8 @@
     .field.grow { flex-basis: 100%; }
     select { width: 100%; }
     .field { flex: 1 1 100%; }
+    .feed-list { grid-template-columns: 1fr; }
+    .dropzone button { width: 100%; }
   }
 </style>
 </head>
@@ -249,7 +294,7 @@
       <h1>MERIDIAN</h1>
       <span>raw code &amp; snippet infrastructure</span>
     </div>
-    <div class="status" id="status" role="status" aria-live="polite">
+    <div class="status" role="status" aria-live="polite">
       <span class="dot checking" id="statusDot"></span>
       <span id="statusText">Checking</span>
     </div>
@@ -266,9 +311,9 @@
       <label for="lang">Language</label>
       <select id="lang">
         <option value="lua">Lua</option>
-        <option value="python">Python</option>
+        <option value="py">Python</option>
         <option value="cpp">C++</option>
-        <option value="text">Plain Text</option>
+        <option value="txt">Plain Text</option>
       </select>
     </div>
     <div class="field" style="justify-content:flex-end;">
@@ -279,35 +324,50 @@
     </div>
   </div>
 
-  <div class="editor">
+  <div class="dropzone" id="dropzone">
+    <div class="dz-text"><strong>Drop a file here</strong> or select one from disk<span class="dz-sub">.lua .py .cpp .txt · up to 8 MB</span></div>
+    <button type="button" id="pickFile">Select File</button>
+    <input type="file" id="fileInput" accept=".lua,.py,.cpp,.txt" hidden>
+  </div>
+
+  <div class="editor" id="editorBox">
     <div class="gutter" id="gutter" aria-hidden="true"><pre id="gutterInner">1</pre></div>
     <textarea id="code" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Code editor" placeholder="Paste or write your code here"></textarea>
+    <div class="overlay" id="fileOverlay" hidden>
+      <div class="ov-label">File loaded</div>
+      <div class="ov-name" id="ovName"></div>
+      <div class="ov-meta" id="ovMeta"></div>
+      <div class="ov-note">Held in memory and not rendered in the editor, so large files cannot freeze the page.</div>
+      <button type="button" id="removeFile">Remove File</button>
+    </div>
   </div>
   <div class="editor-foot">
     <span id="stats">Ln 1, Col 1</span>
     <button type="button" class="ghost" id="clear">Clear</button>
   </div>
-  <div class="hint">Tab indents, Shift+Tab outdents, Ctrl/Cmd+Enter publishes. Allowed extensions: .lua .py .cpp .txt. Maximum size 8 MB. Existing names are never overwritten.</div>
+  <div class="hint">Tab indents, Shift+Tab outdents, Ctrl/Cmd+Enter publishes. Files over 150 KB are buffered instead of displayed. Maximum size 8 MB. Existing names are never overwritten.</div>
 
-  <div class="error" id="error" role="alert"></div>
+  <div class="error" id="error" role="alert" hidden></div>
 
-  <section class="result" id="result" aria-live="polite">
-    <div class="result-head"><span class="dot"></span><span>Published</span></div>
-    <div class="row">
-      <div class="label">Direct Raw URL</div>
-      <div class="copyline">
-        <div class="value"><a id="rawUrl" href="#" target="_blank" rel="noopener noreferrer"></a></div>
-        <button type="button" class="copy" data-target="rawUrlText" data-label="Copy">Copy</button>
-      </div>
-    </div>
-    <div class="row">
-      <div class="label">Remote execution snippet</div>
-      <div class="copyline">
-        <div class="value" id="snippet"></div>
-        <button type="button" class="copy" data-target="snippet" data-label="Copy">Copy</button>
-      </div>
+  <section class="result" id="result" aria-live="polite" hidden>
+    <div class="result-head"><span class="dot ok"></span><span>Published</span><span class="result-name" id="resultName"></span></div>
+    <div class="result-body">
+      <div class="snippet" id="snippet"></div>
+      <div id="resultActions"></div>
     </div>
     <div class="note">GitHub Pages serves the file after its next rebuild, usually under a minute. A 404 right after publishing is normal.</div>
+  </section>
+
+  <section class="feed">
+    <div class="feed-head">
+      <h2>Published Snippets</h2>
+      <div class="feed-tools">
+        <span id="feedCount"></span>
+        <button type="button" class="ghost" id="refreshFeed">Refresh</button>
+      </div>
+    </div>
+    <div class="feed-msg" id="feedMsg">Loading…</div>
+    <div class="feed-list" id="feedList"></div>
   </section>
 </main>
 
@@ -315,23 +375,21 @@
 
 <script>
   const WORKER_URL = 'https://meridian-raw.clzandyy.workers.dev';
+  const FEED_URL = 'https://api.github.com/repos/clzandyy-commits/meridian-site/contents/raw';
+  const RAW_BASE = 'https://meridian.is-a.dev/raw/';
 
   const MAX_BYTES = 8 * 1024 * 1024;
+  const BUFFER_THRESHOLD = 150 * 1024;
   const REQUEST_TIMEOUT_MS = 90000;
   const BIG_TEXT_CHARS = 200000;
   const NAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?=[A-Za-z0-9_-])){0,63}$/;
   const ID_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
   const ALLOWED_EXT = ['lua', 'py', 'cpp', 'txt'];
-  const LANGS = {
-    lua:    { label: 'Lua',        ext: 'lua' },
-    python: { label: 'Python',     ext: 'py'  },
-    cpp:    { label: 'C++',        ext: 'cpp' },
-    text:   { label: 'Plain Text', ext: 'txt' }
-  };
-  const EXT_TO_LANG = { lua: 'lua', py: 'python', cpp: 'cpp', txt: 'text' };
+  const LANGS = { lua: 'Lua', py: 'Python', cpp: 'C++', txt: 'Plain Text' };
 
   const $ = (id) => document.getElementById(id);
   const editor = $('code');
+  const editorBox = $('editorBox');
   const gutter = $('gutter');
   const gutterInner = $('gutterInner');
   const statsEl = $('stats');
@@ -341,18 +399,52 @@
   const publishLabel = $('publishLabel');
   const errorEl = $('error');
   const resultEl = $('result');
-  const rawUrlEl = $('rawUrl');
   const snippetEl = $('snippet');
   const statusDot = $('statusDot');
   const statusText = $('statusText');
+  const fileInput = $('fileInput');
+  const dropzone = $('dropzone');
+  const fileOverlay = $('fileOverlay');
+  const feedList = $('feedList');
+  const feedMsg = $('feedMsg');
+  const feedCount = $('feedCount');
+  const refreshBtn = $('refreshFeed');
 
   let busy = false;
   let lineCount = 0;
   let refreshTimer = null;
+  let feedTimer = null;
+  let buffered = null;
+  let feedItems = [];
+  const localAdds = new Map();
   const encoder = new TextEncoder();
 
-  function isConfigured() {
-    return !WORKER_URL.includes('YOUR-SUBDOMAIN');
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function byteLength(str) { return encoder.encode(str).length; }
+
+  function formatBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function toMB(n) { return (n / (1024 * 1024)).toFixed(2) + ' MB'; }
+
+  function rawUrl(name) { return RAW_BASE + encodeURIComponent(name); }
+  function loadstringFor(name) { return 'loadstring(game:HttpGet("' + rawUrl(name) + '"))()'; }
+
+  function generateId() {
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    let id = '';
+    for (let i = 0; i < bytes.length; i++) id += ID_ALPHABET[bytes[i] % 32];
+    return id;
   }
 
   function setStatus(kind, text) {
@@ -361,10 +453,6 @@
   }
 
   async function checkHealth() {
-    if (!isConfigured()) {
-      setStatus('unconfigured', 'Worker not configured');
-      return;
-    }
     setStatus('checking', 'Checking');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 8000);
@@ -379,15 +467,7 @@
     }
   }
 
-  function byteLength(str) {
-    return encoder.encode(str).length;
-  }
-
-  function formatBytes(n) {
-    if (n < 1024) return n + ' B';
-    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
-    return (n / (1024 * 1024)).toFixed(2) + ' MB';
-  }
+  /* ---------- editor ---------- */
 
   function updateGutter() {
     const n = editor.value.split('\n').length;
@@ -400,18 +480,19 @@
   }
 
   function updateStats() {
+    statsEl.textContent = '';
+    if (buffered) {
+      statsEl.append('Buffered file · ' + buffered.name + ' · ' + toMB(buffered.size) + ' / ' + toMB(MAX_BYTES));
+      return;
+    }
     const value = editor.value;
     const pos = editor.selectionStart;
     const before = value.slice(0, pos);
     const line = before.split('\n').length;
     const col = pos - (before.lastIndexOf('\n') + 1) + 1;
     const bytes = byteLength(value);
-    const over = bytes > MAX_BYTES;
-    statsEl.textContent = '';
-    statsEl.append('Ln ' + line + ', Col ' + col + ' · ' + lineCount + ' lines · ' + LANGS[langSel.value].label + ' · ');
-    const size = document.createElement('span');
-    size.textContent = formatBytes(bytes) + ' / ' + formatBytes(MAX_BYTES);
-    if (over) size.className = 'over';
+    statsEl.append('Ln ' + line + ', Col ' + col + ' · ' + lineCount + ' lines · ' + LANGS[langSel.value] + ' · ');
+    const size = el('span', bytes > MAX_BYTES ? 'over' : '', formatBytes(bytes) + ' / ' + formatBytes(MAX_BYTES));
     statsEl.append(size);
   }
 
@@ -420,7 +501,6 @@
     updateStats();
   }
 
-  // Large pastes make a full recount per keystroke expensive, so big buffers refresh on a short debounce.
   function scheduleRefresh() {
     clearTimeout(refreshTimer);
     if (editor.value.length > BIG_TEXT_CHARS) {
@@ -497,8 +577,10 @@
       } else {
         shiftSelectionLines(ev.shiftKey);
       }
-      return;
     }
+  });
+
+  document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
       ev.preventDefault();
       publish();
@@ -512,24 +594,30 @@
     }
   });
 
+  function updatePlaceholder() {
+    nameInput.placeholder = 'module.' + langSel.value + ' (blank = auto ID)';
+  }
+
   nameInput.addEventListener('input', () => {
     const v = nameInput.value.trim();
     const dot = v.lastIndexOf('.');
     if (dot > 0 && dot < v.length - 1) {
-      const lang = EXT_TO_LANG[v.slice(dot + 1).toLowerCase()];
-      if (lang && langSel.value !== lang) {
-        langSel.value = lang;
+      const ext = v.slice(dot + 1).toLowerCase();
+      if (ALLOWED_EXT.includes(ext) && langSel.value !== ext) {
+        langSel.value = ext;
+        updatePlaceholder();
         updateStats();
       }
     }
   });
 
   langSel.addEventListener('change', () => {
-    nameInput.placeholder = 'module.' + LANGS[langSel.value].ext + ' (blank = auto ID)';
+    updatePlaceholder();
     updateStats();
   });
 
   $('clear').addEventListener('click', () => {
+    clearBuffer();
     editor.value = '';
     editor.scrollTop = 0;
     editor.scrollLeft = 0;
@@ -539,27 +627,229 @@
     editor.focus();
   });
 
+  /* ---------- errors ---------- */
+
   function showError(message) {
     errorEl.textContent = message;
-    errorEl.classList.add('show');
+    errorEl.hidden = false;
   }
 
   function hideError() {
     errorEl.textContent = '';
-    errorEl.classList.remove('show');
+    errorEl.hidden = true;
   }
 
-  function generateId() {
-    const bytes = new Uint8Array(8);
-    crypto.getRandomValues(bytes);
-    let id = '';
-    for (let i = 0; i < bytes.length; i++) id += ID_ALPHABET[bytes[i] % 32];
-    return id;
+  /* ---------- file upload and buffering ---------- */
+
+  function clearBuffer() {
+    buffered = null;
+    fileOverlay.hidden = true;
+    editor.disabled = false;
+    updateStats();
   }
+
+  function sanitizeName(name, ext) {
+    let base = name.slice(0, name.lastIndexOf('.'));
+    base = base.replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^[_-]+/, '');
+    if (!base) base = generateId();
+    base = base.slice(0, 64 - ext.length - 1);
+    return base + '.' + ext;
+  }
+
+  async function handleFile(file) {
+    hideError();
+    if (!file) return;
+    const dot = file.name.lastIndexOf('.');
+    const ext = dot >= 0 ? file.name.slice(dot + 1).toLowerCase() : '';
+    if (!ALLOWED_EXT.includes(ext)) {
+      showError('Unsupported file type. Use one of: ' + ALLOWED_EXT.map((e) => '.' + e).join(' ') + '.');
+      return;
+    }
+    if (file.size === 0) {
+      showError('The selected file is empty.');
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      showError('File is ' + toMB(file.size) + '; the limit is ' + toMB(MAX_BYTES) + '.');
+      return;
+    }
+    let text;
+    try {
+      text = await file.text();
+    } catch (err) {
+      showError('Could not read the selected file.');
+      return;
+    }
+    if (text.trim() === '') {
+      showError('The selected file contains only whitespace.');
+      return;
+    }
+
+    clearBuffer();
+    nameInput.value = sanitizeName(file.name, ext);
+    langSel.value = ext;
+    updatePlaceholder();
+
+    if (file.size > BUFFER_THRESHOLD) {
+      buffered = { name: file.name, size: file.size, text: text };
+      editor.value = '';
+      editor.disabled = true;
+      $('ovName').textContent = file.name;
+      $('ovMeta').textContent = toMB(file.size);
+      fileOverlay.hidden = false;
+    } else {
+      editor.value = text;
+      editor.scrollTop = 0;
+      editor.scrollLeft = 0;
+      gutterInner.style.transform = 'translateY(0px)';
+    }
+    clearTimeout(refreshTimer);
+    refreshEditor();
+  }
+
+  function hasFiles(ev) {
+    const t = ev.dataTransfer && ev.dataTransfer.types;
+    return !!t && Array.prototype.indexOf.call(t, 'Files') !== -1;
+  }
+
+  function bindDrop(box) {
+    ['dragenter', 'dragover'].forEach((type) => {
+      box.addEventListener(type, (ev) => {
+        if (!hasFiles(ev)) return;
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = 'copy';
+        box.classList.add('drag');
+      });
+    });
+    box.addEventListener('dragleave', (ev) => {
+      if (!box.contains(ev.relatedTarget)) box.classList.remove('drag');
+    });
+    box.addEventListener('drop', (ev) => {
+      box.classList.remove('drag');
+      if (!hasFiles(ev)) return;
+      ev.preventDefault();
+      const f = ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (f) handleFile(f);
+    });
+  }
+
+  bindDrop(dropzone);
+  bindDrop(editorBox);
+  window.addEventListener('dragover', (ev) => { if (hasFiles(ev)) ev.preventDefault(); });
+  window.addEventListener('drop', (ev) => { if (hasFiles(ev)) ev.preventDefault(); });
+
+  dropzone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (f) handleFile(f);
+  });
+  $('removeFile').addEventListener('click', () => {
+    clearBuffer();
+    editor.focus();
+    refreshEditor();
+  });
+
+  /* ---------- copy / download / actions ---------- */
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (err) {
+        // fall through to the legacy path
+      }
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (err) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function saveBlob(blob, name) {
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+
+  function flash(btn, text, ok) {
+    if (btn._t) clearTimeout(btn._t);
+    if (btn._orig === undefined) btn._orig = btn.textContent;
+    btn.textContent = text;
+    btn.classList.toggle('copied', ok);
+    btn.classList.toggle('failed', !ok);
+    btn._t = setTimeout(() => {
+      btn.textContent = btn._orig;
+      btn._orig = undefined;
+      btn.classList.remove('copied', 'failed');
+      btn._t = null;
+    }, 1600);
+  }
+
+  // source.content: text held locally (just published); source.url: fetch it (feed items).
+  function makeActions(name, source) {
+    const wrap = el('div', 'actions');
+
+    const dl = el('button', 'act', 'Download');
+    dl.type = 'button';
+    dl.addEventListener('click', async () => {
+      dl.disabled = true;
+      try {
+        let blob;
+        if (typeof source.content === 'string') {
+          blob = new Blob([source.content], { type: 'text/plain;charset=utf-8' });
+        } else {
+          const res = await fetch(source.url || rawUrl(name), { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          blob = await res.blob();
+        }
+        saveBlob(blob, name);
+        flash(dl, 'Saved', true);
+      } catch (err) {
+        flash(dl, 'Failed', false);
+      } finally {
+        dl.disabled = false;
+      }
+    });
+
+    const raw = el('a', 'act', 'Raw');
+    raw.href = rawUrl(name);
+    raw.target = '_blank';
+    raw.rel = 'noopener noreferrer';
+
+    const cp = el('button', 'act', 'Copy');
+    cp.type = 'button';
+    cp.addEventListener('click', async () => {
+      const ok = await copyText(loadstringFor(name));
+      flash(cp, ok ? 'Copied!' : 'Failed', ok);
+    });
+
+    wrap.append(dl, raw, cp);
+    return wrap;
+  }
+
+  /* ---------- publish ---------- */
 
   function resolveFilename() {
     let raw = nameInput.value.trim();
-    const ext = LANGS[langSel.value].ext;
+    const ext = langSel.value;
     if (raw === '') return generateId() + '.' + ext;
     if (!raw.includes('.')) raw += '.' + ext;
     if (!NAME_RE.test(raw)) {
@@ -583,28 +873,25 @@
     publishLabel.textContent = state ? 'Publishing' : 'Publish Raw';
   }
 
-  function showResult(url) {
-    rawUrlEl.textContent = url;
-    rawUrlEl.href = url;
-    snippetEl.textContent = 'loadstring(game:HttpGet("' + url + '"))()';
-    resultEl.classList.add('show');
+  function showResult(filename, content) {
+    $('resultName').textContent = filename;
+    snippetEl.textContent = loadstringFor(filename);
+    const holder = $('resultActions');
+    holder.textContent = '';
+    holder.append(makeActions(filename, { content: content }));
+    resultEl.hidden = false;
     resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   async function publish() {
     if (busy) return;
     hideError();
-    resultEl.classList.remove('show');
+    resultEl.hidden = true;
 
-    if (!isConfigured()) {
-      showError('WORKER_URL is not configured. Set the constant at the top of the script to your Cloudflare Worker URL.');
-      return;
-    }
-
-    const content = editor.value;
+    const content = buffered ? buffered.text : editor.value;
     if (content.trim() === '') {
       showError('The editor is empty.');
-      editor.focus();
+      if (!buffered) editor.focus();
       return;
     }
     const bytes = byteLength(content);
@@ -636,18 +923,22 @@
       }
 
       if (!res.ok || !data || data.success !== true || typeof data.url !== 'string') {
-        const msg = data && typeof data.error === 'string' ? data.error : 'Request failed with HTTP ' + res.status + '.';
-        showError(msg);
+        showError(data && typeof data.error === 'string' ? data.error : 'Request failed with HTTP ' + res.status + '.');
         return;
       }
 
-      showResult(data.url);
+      const finalName = typeof data.filename === 'string' && data.filename ? data.filename : filename;
+      showResult(finalName, content);
       setStatus('online', 'Operational');
+      localAdds.set(finalName, bytes);
+      renderFeed();
+      clearTimeout(feedTimer);
+      feedTimer = setTimeout(loadFeed, 2000);
     } catch (err) {
       if (err && err.name === 'AbortError') {
         showError('Request timed out after ' + (REQUEST_TIMEOUT_MS / 1000) + ' seconds.');
       } else {
-        showError('Could not reach the worker. Check WORKER_URL and your connection.');
+        showError('Could not reach the worker. Check your connection.');
         setStatus('offline', 'Unreachable');
       }
     } finally {
@@ -658,51 +949,82 @@
 
   publishBtn.addEventListener('click', publish);
 
-  async function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch (err) {
-        // fall through to the legacy path
-      }
-    }
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.top = '-1000px';
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try {
-      ok = document.execCommand('copy');
-    } catch (err) {
-      ok = false;
-    }
-    document.body.removeChild(ta);
-    return ok;
+  /* ---------- published snippets feed ---------- */
+
+  function showFeedMessage(text, bad) {
+    feedMsg.textContent = text;
+    feedMsg.classList.toggle('bad', !!bad);
+    feedMsg.hidden = false;
   }
 
-  document.querySelectorAll('button.copy').forEach((btn) => {
-    let timer = null;
-    btn.addEventListener('click', async () => {
-      const targetId = btn.dataset.target;
-      const text = targetId === 'rawUrlText' ? rawUrlEl.textContent : $(targetId).textContent;
-      const ok = await copyText(text);
-      btn.textContent = ok ? 'Copied' : 'Failed';
-      btn.classList.toggle('copied', ok);
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        btn.textContent = btn.dataset.label;
-        btn.classList.remove('copied');
-      }, 1600);
+  function renderFeed() {
+    feedList.textContent = '';
+    const seen = new Set(feedItems.map((i) => i.name));
+    const added = [];
+    localAdds.forEach((size, name) => {
+      if (!seen.has(name)) added.push({ name: name, size: size, url: null });
     });
-  });
+    const rest = feedItems.slice().sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+    const all = added.reverse().concat(rest);
 
-  nameInput.placeholder = 'module.' + LANGS[langSel.value].ext + ' (blank = auto ID)';
+    feedCount.textContent = all.length + (all.length === 1 ? ' file' : ' files');
+    if (all.length === 0) {
+      showFeedMessage('No snippets published yet.', false);
+      return;
+    }
+    feedMsg.hidden = true;
+
+    all.forEach((item) => {
+      const card = el('div', 'card');
+      const head = el('div', 'card-head');
+      head.append(el('span', 'card-name', item.name), el('span', 'card-size', formatBytes(item.size)));
+      card.append(head, el('div', 'card-code', loadstringFor(item.name)), makeActions(item.name, { url: item.url }));
+      feedList.append(card);
+    });
+  }
+
+  async function loadFeed() {
+    refreshBtn.disabled = true;
+    if (feedItems.length === 0 && localAdds.size === 0) showFeedMessage('Loading…', false);
+    try {
+      const res = await fetch(FEED_URL, { headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+      if (res.status === 404) {
+        feedItems = [];
+        renderFeed();
+        return;
+      }
+      if (res.status === 403 || res.status === 429) {
+        throw new Error('GitHub API rate limit reached. Try again in a few minutes.');
+      }
+      if (!res.ok) throw new Error('GitHub API returned HTTP ' + res.status + '.');
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('Unexpected response from the GitHub API.');
+      feedItems = data
+        .filter((x) => x && x.type === 'file' && typeof x.name === 'string' && x.name.charAt(0) !== '.')
+        .map((x) => ({
+          name: x.name,
+          size: Number(x.size) || 0,
+          url: typeof x.download_url === 'string' ? x.download_url : null
+        }));
+      renderFeed();
+    } catch (err) {
+      feedList.textContent = '';
+      feedCount.textContent = '';
+      const msg = err && err.message && !(err instanceof TypeError) ? err.message : 'Could not load the snippet list.';
+      showFeedMessage(msg, true);
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  }
+
+  refreshBtn.addEventListener('click', loadFeed);
+
+  /* ---------- init ---------- */
+
+  updatePlaceholder();
   refreshEditor();
   checkHealth();
+  loadFeed();
 </script>
 </body>
 </html>
